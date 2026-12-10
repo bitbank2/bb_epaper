@@ -544,6 +544,7 @@ enum {
 #define CMD_CS1_CS2 0xf9
 #define CMD_CS_NONE 0xf8
 #define EPD_DELAY 0xf7
+#define BIG_TABLE 0xf6
 
 // Normal pixel drawing function pointer
 typedef int (BB_SET_PIXEL)(void *pBBEP, int x, int y, unsigned char color);
@@ -626,7 +627,7 @@ class BBEPAPER
 #else // __LINUX__
     void initIO(int iDC, int iReset, int iBusy, int iCS, int iSPIChannel, int iNotUsed = -1, uint32_t u32Speed = 8000000);
 #endif
-    int writePlane(int iPlane = PLANE_BOTH, bool bInvert = false);
+    int writePlane(int iPlane = PLANE_BOTH, bool bInvert = false, int iRefresh = REFRESH_FULL);
     void sendInit(int iRefreshMode = REFRESH_FULL);
     void startWrite(int iPlane);
     void writeData(uint8_t *pData, int iLen);

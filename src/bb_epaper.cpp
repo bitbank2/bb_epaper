@@ -569,14 +569,14 @@ void BBEPAPER::writeRegion(int16_t x, int16_t y, int16_t w, int16_t h, int plane
    bbepWriteRegion(&_bbep, x, y, w, h, plane);
 } /* writeRegion() */
 
-int BBEPAPER::writePlane(int iPlane, bool bInvert)
+int BBEPAPER::writePlane(int iPlane, bool bInvert, int iRefreshMode)
 {
     long l = millis();
     int rc;
     if (_panel_type <= EP_PANEL_UNDEFINED || _panel_type >= EP_PANEL_COUNT) {
         return BBEP_ERROR_BAD_PARAMETER;  // uninitialized or virtual panel
     }
-    rc = bbepWritePlane(&_bbep, iPlane, (int)bInvert);
+    rc = bbepWritePlane(&_bbep, iPlane, (int)bInvert, iRefreshMode);
     _bbep.iDataTime = (int)(millis() - l);
     return rc;
 } /* writePlane() */
