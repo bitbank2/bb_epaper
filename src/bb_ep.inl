@@ -6517,6 +6517,44 @@ void bbepWriteImage1To4bpp(BBEPDISP *pBBEP, uint8_t ucCMD)
     free(pTemp);
 } /* bbepWriteImage1To4bpp() */
 
+// 1-bpp image to a 4-bpp panel with 2 controllers; each one gets its half of every row
+void bbepWriteImage1To4bppDual(BBEPDISP *pBBEP)
+{
+    int iPass, tx, ty, bit, iPitch;
+    uint8_t c, *s, *d;
+    uint8_t *pTemp;
+    const uint8_t ucTwoPixels[4] = {0x00, 0x01, 0x10, 0x11};
+
+    if (pBBEP->iOrientation != 0) return; // future, same as bbepWriteImage1To4bpp()
+    // Temp buffer can be larger than the default cache size; allocate it
+    pTemp = (uint8_t *)malloc(pBBEP->native_width/4);
+    if (!pTemp) return;
+
+    iPitch = (pBBEP->native_width+7) / 8;
+    pBBEP->cs_mode = CMD_CS_NONE; // manual control
+    for (iPass = 0; iPass < 2; iPass++) {
+        digitalWrite(pBBEP->iCSPin, (iPass == 0) ? LOW : HIGH); // primary has the left half
+        digitalWrite(pBBEP->iCS2Pin, (iPass == 0) ? HIGH : LOW); // secondary has the right half
+        bbepWriteCmd(pBBEP, 0x10); // DTM - write data to RAM
+        for (ty=0; ty<pBBEP->native_height; ty++) {
+            s = pBBEP->ucScreen + (ty * iPitch);
+            if (iPass == 1) s += iPitch/2;
+            d = pTemp;
+            for (tx=0; tx<pBBEP->native_width/2; tx+=8) {
+                c = *s++;
+                for (bit=6; bit>=0; bit-=2) {
+                    *d++ = ucTwoPixels[(c >> bit) & 3];
+                } // for bit
+            } // for tx
+            bbepWriteData(pBBEP, pTemp, pBBEP->native_width/4);
+        } // for ty
+    } // for each pass
+    digitalWrite(pBBEP->iCSPin, HIGH);
+    digitalWrite(pBBEP->iCS2Pin, HIGH);
+    pBBEP->cs_mode = CMD_CS1;
+    free(pTemp);
+} /* bbepWriteImage1To4bppDual() */
+
 void bbepWriteImage4bpp(BBEPDISP *pBBEP, uint8_t ucCMD)
 {
     int tx, ty, iPitch;
@@ -6993,12 +7031,13 @@ int bbepWritePlane(BBEPDISP *pBBEP, int iPlane, int bInvert, int iRefreshType)
 // are ignored.
     if (pBBEP->iFlags & BBEP_NEEDS_EXTRA_INIT) {
  //       Serial.println("Sending extra init");
-        if (iRefreshType == REFRESH_FULL) {
-            bbepSendCMDSequence(pBBEP, pBBEP->pInitFull);
-        } else if (iRefreshType == REFRESH_FAST) {
+        // Same fallbacks as bbepRefresh(): without an init sequence the panel would ignore the data
+        if (iRefreshType == REFRESH_PARTIAL && pBBEP->pInitPart) {
+            bbepSendCMDSequence(pBBEP, pBBEP->pInitPart);
+        } else if (iRefreshType != REFRESH_FULL && pBBEP->pInitFast) {
             bbepSendCMDSequence(pBBEP, pBBEP->pInitFast);
         } else {
-            bbepSendCMDSequence(pBBEP, pBBEP->pInitPart);
+            bbepSendCMDSequence(pBBEP, pBBEP->pInitFull);
         }
 //        Serial.println("Sent extra init");
     }
@@ -7024,7 +7063,11 @@ int bbepWritePlane(BBEPDISP *pBBEP, int iPlane, int bInvert, int iRefreshType)
     }
     if (pBBEP->iFlags & BBEP_7COLOR) {
         if (pBBEP->mode == BBEP_MODE_1BPP) {
-            bbepWriteImage1To4bpp(pBBEP, 0x10);
+            if (pBBEP->iFlags & BBEP_SPLIT_BUFFER) { // dual controller EPD
+                bbepWriteImage1To4bppDual(pBBEP);
+            } else {
+                bbepWriteImage1To4bpp(pBBEP, 0x10);
+            }
         } else {
             if (pBBEP->iFlags & BBEP_SPLIT_BUFFER) { // dual controller EPD
                 bbepWriteImage4bppDual(pBBEP);
