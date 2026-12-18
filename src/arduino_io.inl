@@ -154,7 +154,7 @@ void bbepWriteCmd(BBEPDISP *pBBEP, uint8_t cmd)
         pBBEP->is_awake = 1;
     }
     digitalWrite(pBBEP->iDCPin, LOW);
-    delay(1);
+    delayMicroseconds(1);
     if (pBBEP->cs_mode == CMD_CS1 || pBBEP->cs_mode == CMD_CS1_CS2) {
         digitalWrite(pBBEP->iCSPin, LOW);
     }
@@ -183,7 +183,7 @@ void bbepWriteCmdData(BBEPDISP *pBBEP, uint8_t cmd, uint8_t *pData, int iLen)
         pBBEP->is_awake = 1;
     }
     digitalWrite(pBBEP->iDCPin, LOW);
-    delay(1);
+    delayMicroseconds(1);
     if (pBBEP->cs_mode == CMD_CS1 || pBBEP->cs_mode == CMD_CS1_CS2) {
         digitalWrite(pBBEP->iCSPin, LOW);
     }
@@ -196,7 +196,7 @@ void bbepWriteCmdData(BBEPDISP *pBBEP, uint8_t cmd, uint8_t *pData, int iLen)
         SPI.transfer(cmd);
     }
     digitalWrite(pBBEP->iDCPin, HIGH); // set data mode
-    delay(1);
+    delayMicroseconds(1);
     for (int i=0; i<iLen; i++) { // Arduino clobbers the data (duplex)
         if (pBBEP->iSpeed == 0) { // bit bang
             SPI_Write(pBBEP, &pData[i], 1);
