@@ -6832,6 +6832,7 @@ void bbepWriteImage4bppDual(BBEPDISP *pBBEP)
             s += iPitch;
         } // for ty
     } else if (pBBEP->iOrientation == 180) {
+        uint8_t *pCache = (uint8_t *)malloc(pBBEP->native_height); // u8Cache may not be big enough
         iPitch = pBBEP->native_width / 2;
         for (ty=pBBEP->height-1; ty>=0; ty--) {
             s = &pBBEP->ucScreen[(ty * iPitch) + iPitch - 1];
@@ -6840,17 +6841,18 @@ void bbepWriteImage4bppDual(BBEPDISP *pBBEP)
             for (tx=0; tx<pBBEP->native_width/2; tx+=2) {
                 uc = *s--;
                 uc = (uc >> 4) | (uc << 4); // swap nibbles
-                u8Cache[tx/2] = uc;
+                pCache[tx/2] = uc;
             }
-            bbepWriteData(pBBEP, u8Cache, iPitch/2);
+            bbepWriteData(pBBEP, pCache, iPitch/2);
         } // for ty
+        free(pCache);
     } else if (pBBEP->iOrientation == 90) {
         iPitch = pBBEP->native_height / 2;
         for (tx=0; tx<pBBEP->width; tx++) {
             d = u8Cache;
             for (ty=(pBBEP->height/2)-1; ty > 0; ty-=2) {
                 s = &pBBEP->ucScreen[(tx>>1) + (ty * iPitch)];
-                if (iPass == 1) s += (pBBEP->height/2) * iPitch;
+                if (iPass == 0) s += (pBBEP->height/2) * iPitch;
                 if (tx & 1) {
                     uc = (s[0] << 4) | (s[-iPitch] & 0x0f);
                 } else {
@@ -6864,7 +6866,7 @@ void bbepWriteImage4bppDual(BBEPDISP *pBBEP)
         iPitch = pBBEP->native_height / 2;
         for (tx=pBBEP->width-1; tx>= 0; tx--) {
             d = u8Cache;
-            for (ty=0; ty < pBBEP->height; ty+=2) {
+            for (ty=0; ty < pBBEP->height/2; ty+=2) {
                 s = &pBBEP->ucScreen[(tx>>1) + (ty * iPitch)];
                 if (iPass == 1) s += (pBBEP->height/2) * iPitch;
                 if (tx & 1) {
@@ -6882,6 +6884,121 @@ void bbepWriteImage4bppDual(BBEPDISP *pBBEP)
     digitalWrite(pBBEP->iCS2Pin, HIGH);
     pBBEP->cs_mode = CMD_CS1;
 } /* bbepWriteImage4bppDual() */
+
+// special case for panels with 2 controllers
+void bbepWriteImage1To4bppDual(BBEPDISP *pBBEP)
+{
+    int iPass, tx, ty, bit, iPitch;
+    uint8_t c, uc, ucMask, *ps, *s, *d;
+
+    pBBEP->cs_mode = CMD_CS_NONE; // manual control
+    for (iPass = 0; iPass < 2; iPass++) {
+        if (iPass == 0) {
+            digitalWrite(pBBEP->iCSPin, LOW); // activate primary
+            digitalWrite(pBBEP->iCS2Pin, HIGH);
+        } else {
+            digitalWrite(pBBEP->iCSPin, HIGH); // activate secondary
+            digitalWrite(pBBEP->iCS2Pin, LOW);
+        }
+        bbepWriteCmd(pBBEP, 0x10); // DTM - write data to RAM
+
+    if (pBBEP->iOrientation == 0) {
+        uint8_t *pCache = (uint8_t *)malloc(pBBEP->native_height); // u8Cache may not be big enough
+        iPitch = pBBEP->native_width / 8;
+        s = pBBEP->ucScreen; // left half
+        if (iPass == 1) s += iPitch/2; // right half
+        for (ty=0; ty<pBBEP->height; ty++) {
+            ps = s;
+            d = pCache;
+            for (tx=0; tx<pBBEP->native_width/2; tx+=8) {
+                c = *ps++;
+                uc = 0;
+                for (bit=0; bit<4; bit++) {
+                    uc = 0;
+                    if (c & 0x80) {
+                        uc |= 0x10;
+                    }
+                    if (c & 0x40) {
+                        uc |= 0x01;
+                    }
+                    *d++ = uc;
+                    c <<= 2;
+                } // for bit
+            }
+            bbepWriteData(pBBEP, pCache, pBBEP->native_width/4);
+            s += iPitch;
+        } // for ty
+        free(pCache);
+    } else if (pBBEP->iOrientation == 180) {
+        uint8_t *pCache = (uint8_t *)malloc(pBBEP->native_height); // u8Cache may not be big enough
+        iPitch = pBBEP->native_width / 8;
+        for (ty=pBBEP->height-1; ty>=0; ty--) {
+            s = &pBBEP->ucScreen[(ty * iPitch) + iPitch - 1];
+            if (iPass == 1) s -= (iPitch/2);
+            // reverse the pixel direction
+            d = pCache;
+            for (tx=0; tx<pBBEP->native_width/2; tx+=2) {
+                c = *s--;
+                uc = 0;
+                for (bit=0; bit<4; bit++) {
+                    uc = 0;
+                    if (c & 0x01) {
+                        uc |= 0x10;
+                    }
+                    if (c & 0x02) {
+                        uc |= 0x01;
+                    }
+                    *d++ = uc;
+                    c >>= 2;
+                } // for bit
+            }
+            bbepWriteData(pBBEP, pCache, pBBEP->native_width/4);
+        } // for ty
+        free(pCache);
+    } else if (pBBEP->iOrientation == 90) {
+        iPitch = pBBEP->native_height / 8;
+        for (tx=0; tx<pBBEP->width; tx++) {
+            d = u8Cache;
+            ucMask = 0x80 >> (tx & 7);
+            for (ty=(pBBEP->height/2)-1; ty > 0; ty-=2) {
+                s = &pBBEP->ucScreen[(tx>>3) + (ty * iPitch)];
+                if (iPass == 0) s += (pBBEP->height/2) * iPitch;
+                uc = 0;
+                if (s[0] & ucMask) {
+                    uc |= 0x10;
+                }
+                if (s[-iPitch] & ucMask) {
+                    uc |= 0x01;
+                }
+                *d++ = uc; // store 2 pixels
+            } // for ty
+            bbepWriteData(pBBEP, u8Cache, pBBEP->height/4);
+        } // for tx
+    } else if (pBBEP->iOrientation == 270) {
+        iPitch = pBBEP->native_height / 8;
+        for (tx=pBBEP->width-1; tx>= 0; tx--) {
+            d = u8Cache;
+            ucMask = 0x80 >> (tx & 7);
+            for (ty=0; ty < pBBEP->height/2; ty+=2) {
+                s = &pBBEP->ucScreen[(tx>>3) + (ty * iPitch)];
+                if (iPass == 1) s += (pBBEP->height/2) * iPitch;
+                uc = 0;
+                if (s[0] & ucMask) {
+                    uc |= 0x10;
+                }
+                if (s[iPitch] & ucMask) {
+                    uc |= 0x01;
+                }
+                *d++ = uc; // store 4 pixels
+            } // for ty
+            bbepWriteData(pBBEP, u8Cache, pBBEP->height/4);
+        } // for tx
+    }
+    } // for each pass
+    digitalWrite(pBBEP->iCSPin, HIGH);
+    digitalWrite(pBBEP->iCS2Pin, HIGH);
+    pBBEP->cs_mode = CMD_CS1;
+} /* bbepWriteImage1To4bppDual() */
 
 void bbepWriteImage1To2bpp(BBEPDISP *pBBEP, uint8_t ucCMD)
 {
@@ -7466,7 +7583,11 @@ int bbepWritePlane(BBEPDISP *pBBEP, int iPlane, int bInvert, int iRefreshType)
     }
     if (pBBEP->iFlags & BBEP_7COLOR) {
         if (pBBEP->mode == BBEP_MODE_1BPP) {
-            bbepWriteImage1To4bpp(pBBEP, 0x10);
+            if (pBBEP->iFlags & BBEP_SPLIT_BUFFER) { // dual controller EPD
+                bbepWriteImage1To4bppDual(pBBEP);
+            } else {
+                bbepWriteImage1To4bpp(pBBEP, 0x10);
+            }
         } else {
             if (pBBEP->iFlags & BBEP_SPLIT_BUFFER) { // dual controller EPD
                 bbepWriteImage4bppDual(pBBEP);
