@@ -4656,6 +4656,7 @@ const uint8_t epd75_init_sequence_full[] PROGMEM = {
     EPD_RESET,
     BUSY_WAIT,
     5, UC8151_PWR, 0x07, 0x07, 0x3f, 0x3f,
+    5, UC8151_BTST, 0x17, 0x17, 0x28, 0x17,
     1, UC8151_PON,
     BUSY_WAIT,
     2, UC8151_PSR, 0x1f,
