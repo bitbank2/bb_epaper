@@ -6473,6 +6473,9 @@ void bbepFill(BBEPDISP *pBBEP, unsigned char ucColor, int iPlane)
         if (pBBEP->iFlags & BBEP_7COLOR) {
             memset(pBBEP->ucScreen, uc1, iSize);
             return;
+        } else if (pBBEP->mode == BBEP_MODE_1BPP && !(pBBEP->iFlags & BBEP_HAS_SECOND_PLANE)) {
+            // 1-bit mode with a single plane: there is no second plane to clear
+            memset(pBBEP->ucScreen, uc1, iSize);
         } else if ((pBBEP->iFlags & (BBEP_4GRAY | BBEP_3COLOR)) || iPlane == PLANE_BOTH) {
             memset(pBBEP->ucScreen, uc1, iSize);
             memset(&pBBEP->ucScreen[iSize], uc2, iSize);
