@@ -1959,6 +1959,8 @@ int bbepAllocBuffer(BBEPDISP *pBBEP, int bDoubleSize)
         if (bDoubleSize) {
             iSize *= 2; // 2 bit planes
             pBBEP->iFlags |= BBEP_HAS_SECOND_PLANE;
+        } else { // may still be set from an earlier, larger allocation
+            pBBEP->iFlags &= ~BBEP_HAS_SECOND_PLANE;
         }
     }
 #if defined (HAL_ESP32_HAL_H_)
