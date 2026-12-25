@@ -6470,6 +6470,17 @@ void bbepFill(BBEPDISP *pBBEP, unsigned char ucColor, int iPlane)
     } // native pixel mode
 
     if (pBBEP->ucScreen) { // there's a local framebuffer, use it
+        if (pBBEP->mode == BBEP_MODE_1BPP) { // special case for 1bpp
+            iPitch = ((pBBEP->native_width+7)/8);
+            iSize = pBBEP->native_height * iPitch;
+            if (ucColor == BBEP_WHITE) {
+                uc1 = 0xff;
+            } else {
+                uc1 = 0x00;
+            }
+            memset(pBBEP->ucScreen, uc1, iSize);
+            return;
+        }
         if (pBBEP->iFlags & BBEP_7COLOR) {
             memset(pBBEP->ucScreen, uc1, iSize);
             return;
@@ -7494,6 +7505,7 @@ int ty, iPitch;
 //
 int bbepWriteSitronix(BBEPDISP *pBBEP)
 {
+#ifndef __MEM_ONLY__
 uint8_t uc, *s, *d, ucTemp[4];
 int x, y;
 uint8_t *pTemp;
@@ -7530,6 +7542,7 @@ const uint8_t u8Expand[16] = {
         bbepWriteData(pBBEP, pTemp, (int)(d - pTemp));
     } // for x
     free(pTemp);
+#endif // !__MEM_ONLY__
     return BBEP_SUCCESS;
 } /* bbepWriteSitronix() */
 
