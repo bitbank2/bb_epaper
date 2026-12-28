@@ -66,6 +66,7 @@ BBEPAPER::BBEPAPER(int iPanel)
     _bbep.iFG = BBEP_BLACK;
     _bbep.cs_mode = CMD_CS1;
     _bbep.mode = BBEP_MODE_NATIVE;
+    _panel_type = iPanel;
     bbepSetPanelType(&_bbep, iPanel);
 }
 
@@ -511,7 +512,7 @@ int rc = BBEP_ERROR_BAD_PARAMETER;
 
 int BBEPAPER::setPanelType(int iPanel)
 {
-    _panel_type = iPanel;
+    _bbep.type = _panel_type = iPanel;
     _bbep.mode = BBEP_MODE_NATIVE; // assume native pixel mode
     return bbepSetPanelType(&_bbep, iPanel);
 }

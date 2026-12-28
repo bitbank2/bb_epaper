@@ -6,7 +6,7 @@
 //
 #include "../../../src/bb_epaper.h"
 #include "Roboto_Black_32.h"
-//BBEPAPER bbep(EP29R_128x296);
+//BBEPAPER bbep(EP213YR_122x250);
 BBEPAPER bbep(EP213B_122x250); // Waveshare 2.13" ePaper HAT
 // BCM GPIO numbers used by Pimoroni e-paper "HATs"
 //#define CHIP 0
@@ -17,22 +17,21 @@ BBEPAPER bbep(EP213B_122x250); // Waveshare 2.13" ePaper HAT
 //#define SPI_BUS 0
 //#define PIN_PWR -1
 // BCM GPIO numbers for the Waveshare 2.13" e-paper HAT
-//#define CHIP 0
-//#define PIN_DC 25
-//#define PIN_CS 8
-//#define PIN_RST 17
-//#define PIN_BUSY 24
-//#define SPI_BUS 0
-//#define PIN_PWR 18
-//#define CHIP 0
-// GPIOD numbers for Rock Pi 4B+ (RK3399)
-#define CHIP 4
-#define PIN_DC 29
-#define PIN_RST 18
-#define PIN_BUSY 28
-#define PIN_CS -1
+#define CHIP 0
+#define PIN_DC 25
+#define PIN_CS 8
+#define PIN_RST 17
+#define PIN_BUSY 24
 #define SPI_BUS 0
-#define PIN_PWR -1
+#define PIN_PWR 18
+// GPIOD numbers for Rock Pi 4B+ (RK3399)
+//#define CHIP 4
+//#define PIN_DC 29
+//#define PIN_RST 18
+//#define PIN_BUSY 28
+//#define PIN_CS -1
+//#define SPI_BUS 0
+//#define PIN_PWR -1
 int main(int argc, const char * argv[]) {
 
   if (PIN_PWR != -1) {
@@ -52,11 +51,9 @@ int main(int argc, const char * argv[]) {
   bbep.drawString("Fonts", 0, 120);
   bbep.writePlane(); // push the pixels from our RAM buffer to the e-epaper
   bbep.refresh(REFRESH_FULL); // do a full refresh (only type possible on B/W/R)
-  bbep.sleep(DEEP_SLEEP); // turn off the epaper power circuit
+  bbep.sleep(LIGHT_SLEEP); // turn off the epaper power circuit
   if (PIN_PWR != -1) {
        digitalWrite(PIN_PWR, 0);
   }
   return 0;
 } /* main() */
-
-
