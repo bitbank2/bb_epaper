@@ -6106,6 +6106,11 @@ void bbepLightSleep(BBEPDISP *pBBEP, uint32_t u32Millis)
           gpio_hold_en((gpio_num_t)pBBEP->u8SleepPin);
       }
       esp_light_sleep_start();
+      if (pBBEP->u8SleepPin != 0xff) {
+          // Release the hold now that the ESP32 is awake. It would otherwise survive
+          // deep sleep and block later writes to this pin (e.g. a reset pulse)
+          gpio_hold_dis((gpio_num_t)pBBEP->u8SleepPin);
+      }
   } else {
       delay(u32Millis);
   }
